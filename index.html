@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>INI-CET 330-Topic Offline Checklist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html { scroll-behavior: smooth; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Sticky Top Progress Dashboard -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-4xl mx-auto px-3.5 sm:px-5 pt-3 pb-2.5 space-y-2.5">
+      <!-- Title & Quick Actions -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-xs font-extrabold shadow-sm shrink-0">
+              IC
+            </span>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">
+              INI-CET 330 Offline Tracker
+            </h1>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            Local-only storage · Tap check to cycle Unread → R1 → R2 → R3 → R4+
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-export" type="button" class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 active:scale-95 transition">
+            Export
+          </button>
+          <label class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 active:scale-95 transition cursor-pointer">
+            Import
+            <input id="input-import" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-reset" type="button" class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-rose-200 dark:border-rose-900/70 text-rose-600 dark:text-rose-400 bg-rose-50/60 dark:bg-rose-950/30 active:scale-95 transition">
+            Reset
+          </button>
+          <button id="btn-theme" type="button" aria-label="Toggle theme" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center active:scale-95 transition">
+            <span id="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bars -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div>
+          <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+            <span class="text-slate-600 dark:text-slate-300">Completion (≥ R1)</span>
+            <span id="completion-label" class="text-blue-600 dark:text-blue-400 tabular-nums">0.0% (0 / 330)</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="completion-bar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+            <span class="text-slate-600 dark:text-slate-300">Weighted Mastery Score</span>
+            <span id="mastery-label" class="text-emerald-600 dark:text-emerald-400 tabular-nums">0 / 1320 (0.0%)</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="mastery-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-purple-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Counts -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold pb-0.5">
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          Unread: <span id="cnt-0">330</span>
+        </span>
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+          R1: <span id="cnt-1">0</span>
+        </span>
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+          R2: <span id="cnt-2">0</span>
+        </span>
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+          R3: <span id="cnt-3">0</span>
+        </span>
+        <span class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          R4+: <span id="cnt-4">0</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Compact Subject Jump Bar (All 19 Subjects) -->
+    <nav id="subject-jump-bar" aria-label="Jump to subject" class="max-w-4xl mx-auto px-3.5 sm:px-5 py-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-3.5 sm:px-5 py-4 space-y-4">
+    <!-- Search, Filter Pills & Bulk Controls -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          <input
+            id="search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Search 330 topics or subtopics (e.g., Erb, NTEP, ANCA)..."
+            class="w-full pl-9 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button id="btn-clear-search" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-1">
+            ✕
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-toggle-subtopics" type="button" class="flex-1 sm:flex-none px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition">
+            Collapse Subtopics
+          </button>
+          <button id="btn-toggle-subjects" type="button" class="flex-1 sm:flex-none px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition">
+            Collapse Subjects
+          </button>
+        </div>
+      </div>
+
+      <!-- Revision-Stage Filter Pills -->
+      <div id="filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-filter="all" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">All (330)</button>
+        <button type="button" data-filter="0" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">Unread</button>
+        <button type="button" data-filter="1" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">R1 Blue</button>
+        <button type="button" data-filter="2" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">R2 Amber</button>
+        <button type="button" data-filter="3" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">R3 Purple</button>
+        <button type="button" data-filter="4" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition">R4+ Green</button>
+      </div>
+    </section>
+
+    <!-- Subject Cards Container (Zero Tables) -->
+    <div id="subjects-container" class="space-y-4"></div>
+
+    <!-- Empty Filter State -->
+    <div id="empty-state" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+      <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">No topics match your search or revision filter.</p>
+      <button id="btn-empty-reset" type="button" class="mt-3 px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white active:scale-95 transition">
+        Clear Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-sm w-full p-5 shadow-2xl space-y-3">
+      <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Reset all 330 topics?</h2>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        This clears every R1–R4+ revision checkmark stored in this browser. Tap <strong>Export</strong> first if you want a JSON backup.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-reset-cancel" type="button" class="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Cancel
+        </button>
+        <button id="btn-reset-confirm" type="button" class="px-4 py-2 text-xs font-bold rounded-xl bg-rose-600 text-white hover:bg-rose-700">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl"></div>
+
+  <script>
+    // Unified 330-Topic INI-CET Dataset across all 19 MBBS subjects
+    const SUBJECTS = [
+      { id: 'anatomy', name: 'Anatomy', short: 'Anat', topics: [
+        { id: 1, title: 'Brachial Plexus & Its Lesions', sub: 'Roots, trunks, divisions, cords, branches; Erb’s palsy (C5–C6), Klumpke’s palsy (C8–T1), winged scapula (long thoracic nerve), crutch palsy.' },
+        { id: 2, title: 'Upper Limb Nerve Injuries & Hand Deformities', sub: 'Median, ulnar, radial, axillary nerves; claw hand, ulnar paradox, ape thumb, wrist drop, anatomical snuffbox relations.' },
+        { id: 3, title: 'Carpal Tunnel & Flexor Retinaculum', sub: 'Boundaries, structures passing through vs. superficial to flexor retinaculum, palmar cutaneous branch sparing, Phalen/Tinel signs.' },
+        { id: 4, title: 'Lumbar & Sacral Plexus', sub: 'Root values and major branches: ilioinguinal, genitofemoral, obturator, femoral, sciatic, pudendal nerves; meralgia paresthetica.' },
+        { id: 5, title: 'Lower Limb Compartments, Nerves & Lesions', sub: 'Anterior/lateral/posterior leg compartments, femoral/sciatic/common peroneal/tibial injuries, foot drop, Trendelenburg sign (superior gluteal nerve).' },
+        { id: 6, title: 'Triangles of the Neck & Fascial Spaces', sub: 'Anterior, posterior, carotid, muscular, submandibular triangles and contents; deep cervical fascia layers and spread of infection.' },
+        { id: 7, title: 'Cranial Nerves: Nuclei, Course & Lesions', sub: 'Functional components (GSA/GVA/SVA/GSE/GVE/SVE), skull foramina, peripheral vs. nuclear palsies, cavernous sinus segment.' },
+        { id: 8, title: 'Brainstem Cross-Sections & Syndromes', sub: 'Midbrain (Weber, Benedikt), pons (Millard-Gubler, Foville), medulla (Wallenberg/lateral medullary, Dejerine/medial medullary).' },
+        { id: 9, title: 'Circle of Willis & Cerebral Circulation', sub: 'ACA, MCA, PCA territories, recurrent artery of Heubner, lenticulostriate arteries, homunculus correlation with stroke deficits.' },
+        { id: 10, title: 'Internal Capsule, Basal Ganglia & Thalamus', sub: 'Parts of internal capsule and blood supply, thalamic nuclei (VPL, VPM, LGN, MGN), basal ganglia direct/indirect pathways.' },
+        { id: 11, title: 'Dural Venous Sinuses & Cavernous Sinus', sub: 'Lateral wall vs. central contents of cavernous sinus, tributaries, communications (emissary veins), thrombosis presentation.' },
+        { id: 12, title: 'Ventricular System & CSF Circulation', sub: 'Foramen of Monro, aqueduct of Sylvius, foramina of Luschka & Magendie, arachnoid villi, communicating vs. non-communicating hydrocephalus.' },
+        { id: 13, title: 'Pharyngeal Arches, Pouches & Clefts', sub: 'Arch derivatives (cartilage, muscle, nerve, artery), pouch 1–4 derivatives, DiGeorge syndrome, branchial cyst/fistula.' },
+        { id: 14, title: 'Heart Development, Aortic Arches & Fetal Shunts', sub: 'Septum primum/secundum, truncus arteriosus, aortic arch derivatives, ductus venosus/arteriosus, foramen ovale adult remnants.' },
+        { id: 15, title: 'Gut Development & Congenital Anomalies', sub: 'Foregut/midgut/hindgut derivatives and arteries, physiological herniation and rotation, omphalocele, gastroschisis, Meckel’s diverticulum.' },
+        { id: 16, title: 'Coronary Supply & Mediastinum', sub: 'LCA/RCA branches, cardiac dominance, coronary sinus tributaries; superior/anterior/middle/posterior mediastinum contents.' },
+        { id: 17, title: 'Bronchopulmonary Segments & Lung Hilum', sub: 'Numbering and aspiration-prone segments, right vs. left hilum arrangement (e-parterial bronchus), pleural reflections.' },
+        { id: 18, title: 'Inguinal Canal & Hernia Anatomy', sub: 'Boundaries, contents, Hesselbach’s triangle, deep vs. superficial ring, coverings of direct vs. indirect inguinal and femoral hernias.' },
+        { id: 19, title: 'Portal Vein, Portosystemic Anastomoses & GI Blood Supply', sub: 'Celiac, SMA, IMA, watershed areas (Griffiths/Sudeck’s point); sites of portosystemic shunts (esophageal, rectal, umbilical, retroperitoneal).' },
+        { id: 20, title: 'Perineal Pouches & Pelvic Floor', sub: 'Superficial vs. deep perineal pouch, Colles’/Scarpa’s fascia, urethral rupture extravasation, levator ani, uterine ligaments and support.' },
+        { id: 21, title: 'Lymphatic Drainage of Major Organs', sub: 'Breast (axillary/internal mammary), stomach, testis (para-aortic), scrotum/vulva (inguinal), cervix and prostate.' },
+        { id: 22, title: 'Histology: Epithelia, Endocrine & Lymphoid Organs', sub: 'Epithelial types, lymph node/spleen/thymus (Hassall’s corpuscles), thyroid/adrenal/pituitary/pancreas histology, GI tract wall layers.' }
+      ]},
+      { id: 'physiology', name: 'Physiology', short: 'Phys', topics: [
+        { id: 23, title: 'Membrane Potentials & Action Potential', sub: 'Nernst & Goldman-Hodgkin-Katz equations, depolarization/repolarization ion channels, absolute vs. relative refractory periods, saltatory conduction.' },
+        { id: 24, title: 'Neuromuscular Junction & Muscle Contraction', sub: 'ACh release, Myasthenia gravis vs. LEMS, skeletal vs. cardiac vs. smooth muscle excitation-contraction coupling, sarcomere bands.' },
+        { id: 25, title: 'Cardiac Cycle, Wiggers Diagram & Heart Sounds', sub: 'Isovolumetric contraction/relaxation, JVP waveforms (a, c, v waves; x, y descents), S1–S4 sounds, splitting of S2.' },
+        { id: 26, title: 'Pressure-Volume Loops & Cardiac Output', sub: 'Preload, afterload, contractility shifts, Frank-Starling law, Fick principle, ejection fraction, valvular lesion loop shapes.' },
+        { id: 27, title: 'Blood Pressure Regulation & Baroreceptor Reflex', sub: 'Carotid sinus & aortic arch receptors, glossopharyngeal/vagus afferents, Cushing reflex, RAAS short- and long-term control.' },
+        { id: 28, title: 'Microcirculation & Starling Forces', sub: 'Capillary hydrostatic vs. oncotic pressure, interstitial pressures, edema mechanisms, lymphatic return, autoregulation of blood flow.' },
+        { id: 29, title: 'Respiratory Mechanics, Lung Volumes & Compliance', sub: 'Spirometry vs. helium dilution (RV, FRC, TLC), surfactant (dipalmitoylphosphatidylcholine), Laplace law, obstructive vs. restrictive flow-volume loops.' },
+        { id: 30, title: 'Oxygen-Hemoglobin Dissociation Curve & CO₂ Transport', sub: 'Right vs. left shifts (Bohr effect, 2,3-BPG, HbF, CO), Haldane effect, chloride shift, P50 values.' },
+        { id: 31, title: 'V/Q Mismatch, Shunt, Dead Space & Hypoxia', sub: 'Apex vs. base V/Q ratio, physiologic vs. anatomic dead space, A-a gradient, types of hypoxia (hypoxic, anemic, stagnant, histotoxic).' },
+        { id: 32, title: 'Regulation of Respiration & High Altitude', sub: 'Central vs. peripheral chemoreceptors, medullary centers (DRG, VRG, pneumotaxic), acute acclimatization, HAPE/HACE.' },
+        { id: 33, title: 'GFR Regulation & Renal Clearance', sub: 'Inulin, PAH, creatinine clearance; filtration fraction; tubuloglomerular feedback; afferent/efferent arteriolar constriction effects.' },
+        { id: 34, title: 'Tubular Transport & Countercurrent Mechanism', sub: 'PCT/LoH/DCT/collecting duct transporters, glucose Tm and splay, countercurrent multiplier (LoH) vs. exchanger (vasa recta).' },
+        { id: 35, title: 'Acid-Base Balance & Compensation', sub: 'Henderson-Hasselbalch equation, Winter’s formula, metabolic/respiratory acidosis & alkalosis, high vs. normal anion gap (MUDPILES).' },
+        { id: 36, title: 'GI Hormones & Motility', sub: 'Gastrin, CCK, secretin, GIP, motilin, VIP, somatostatin; migrating motor complex; parietal cell H⁺/K⁺-ATPase regulation.' },
+        { id: 37, title: 'Hypothalamic-Pituitary Axis & Endocrine Feedback', sub: 'Anterior/posterior pituitary hormones, hypothalamic releasing/inhibiting factors, GH/IGF-1, prolactin inhibition by dopamine.' },
+        { id: 38, title: 'Thyroid, Adrenal & Calcium Physiology', sub: 'T3/T4 synthesis (TPO, Wolff-Chaikoff, Jod-Basedow), adrenal cortical zones, PTH/Vitamin D/calcitonin regulation.' },
+        { id: 39, title: 'Reproductive Physiology & Menstrual Cycle', sub: 'LH surge, estrogen/progesterone curves, follicular vs. luteal phase, two-cell two-gonadotropin theory, spermatogenesis & lactation.' },
+        { id: 40, title: 'Sensory Tracts, Motor Pathways & Cord Lesions', sub: 'DCML, spinothalamic, corticospinal tracts; Brown-Séquard syndrome, syringomyelia, subacute combined degeneration, UMN vs. LMN signs.' }
+      ]},
+      { id: 'biochemistry', name: 'Biochemistry', short: 'Biochem', topics: [
+        { id: 41, title: 'Enzyme Kinetics & Inhibition', sub: 'Michaelis-Menten equation, Km & Vmax, Lineweaver-Burk plots, competitive vs. non-competitive vs. uncompetitive inhibition, allosteric enzymes.' },
+        { id: 42, title: 'Glycolysis, TCA & Gluconeogenesis', sub: 'Rate-limiting enzymes, hormonal regulation (insulin/glucagon), Cori cycle, pyruvate dehydrogenase complex, irreversible steps.' },
+        { id: 43, title: 'Glycogen Storage Diseases (Types I–VI)', sub: 'Von Gierke (I), Pompe (II), Cori (III), Andersen (IV), McArdle (V), Hers (VI); enzyme defect, hypoglycemia, lactic acidosis, hepatomegaly.' },
+        { id: 44, title: 'Pentose Phosphate Pathway & G6PD Deficiency', sub: 'Oxidative/non-oxidative phases, NADPH functions, Heinz bodies, bite cells, oxidative triggers (fava beans, primaquine, dapsone).' },
+        { id: 45, title: 'Electron Transport Chain & Mitochondrial Disorders', sub: 'Complexes I–IV, ATP synthase, inhibitors (cyanide, CO, rotenone), uncouplers (brown fat/thermogenin, aspirin, DNP), MELAS/Leber’s.' },
+        { id: 46, title: 'Lipid Metabolism, Beta-Oxidation & Ketogenesis', sub: 'Carnitine shuttle, MCAD deficiency, fatty acid synthesis, ketone body formation/utilization, fasting vs. fed state integration.' },
+        { id: 47, title: 'Lipoproteins & Dyslipidemias', sub: 'Apolipoproteins (B-48, B-100, C-II, E), chylomicron/VLDL/LDL/HDL pathways, Fredrickson types I–V, abetalipoproteinemia.' },
+        { id: 48, title: 'Urea Cycle Disorders & Hyperammonemia', sub: 'CPS-I, OTC deficiency (X-linked, elevated orotic acid), citrullinemia, argininosuccinic aciduria, ammonia neurotoxicity.' },
+        { id: 49, title: 'Amino Acid Metabolism & Inborn Errors', sub: 'PKU, tyrosinemia, alkaptonuria, maple syrup urine disease (MSUD), homocystinuria vs. Marfan, Hartnup disease, cystinuria.' },
+        { id: 50, title: 'Heme Synthesis, Porphyrias & Bilirubin', sub: 'ALA synthase/dehydratase, acute intermittent porphyria (AIP), porphyria cutanea tarda (PCT), lead poisoning, Crigler-Najjar/Gilbert/Dubin-Johnson/Rotor.' },
+        { id: 51, title: 'Purine & Pyrimidine Metabolism', sub: 'De novo & salvage pathways, HGPRT deficiency (Lesch-Nyhan), ADA deficiency (SCID), orotic aciduria, gout biochemistry.' },
+        { id: 52, title: 'Vitamins: Coenzymes & Deficiencies', sub: 'Fat-soluble (A, D, E, K) and water-soluble (B1–B12, C, folate, biotin); Wernicke-Korsakoff, pellagra, scurvy, subacute combined degeneration.' },
+        { id: 53, title: 'DNA Replication, Repair & Syndromes', sub: 'DNA polymerases, Okazaki fragments, NER (xeroderma pigmentosum), MMR (Lynch), BER, HR (BRCA), ataxia-telangiectasia.' },
+        { id: 54, title: 'Transcription, Translation & Gene Regulation', sub: 'RNA polymerases I–III, splicing/snRNPs, wobble hypothesis, lac operon, post-translational modifications, epigenetics (histone acetylation).' },
+        { id: 55, title: 'Molecular Biology Techniques', sub: 'PCR/RT-PCR, Southern/Northern/Western blot, ELISA, Sanger vs. NGS, CRISPR-Cas9, FISH, karyotyping, microarray.' },
+        { id: 56, title: 'Genetics, Pedigree & Chromosomal Disorders', sub: 'AD/AR/XLR/XLD/mitochondrial inheritance, Hardy-Weinberg, Lyonization, genomic imprinting (Prader-Willi/Angelman), Down/Edwards/Patau/Turner/Klinefelter.' },
+        { id: 57, title: 'Collagen Synthesis & Connective Tissue Defects', sub: 'Hydroxylation (Vit C), cross-linking (copper/lysyl oxidase); osteogenesis imperfecta, Ehlers-Danlos, Menkes kinky hair disease, Alport syndrome.' }
+      ]},
+      { id: 'pathology', name: 'Pathology', short: 'Path', topics: [
+        { id: 58, title: 'Cellular Adaptations, Cell Injury & Necrosis', sub: 'Hypertrophy/hyperplasia/atrophy/metaplasia, reversible vs. irreversible injury, coagulative/liquefactive/caseous/fat/fibrinoid/gangrenous necrosis.' },
+        { id: 59, title: 'Apoptosis, Free Radicals & Oxidative Stress', sub: 'Intrinsic (Bcl-2/Bax/cytochrome c) vs. extrinsic (Fas/TNF), caspases, Fenton reaction, antioxidants, reperfusion injury.' },
+        { id: 60, title: 'Acute Inflammation & Chemical Mediators', sub: 'Leukocyte rolling/adhesion/transmigration (selectins, integrins, LAD), arachidonic acid metabolites, complement, bradykinin, cytokines.' },
+        { id: 61, title: 'Chronic Inflammation & Granulomas', sub: 'Macrophage activation (M1 vs. M2), caseating vs. non-caseating granulomas, giant cell types (Langhans, foreign body, Touton, Reed-Sternberg).' },
+        { id: 62, title: 'Wound Healing, Tissue Repair & Fibrosis', sub: 'Primary vs. secondary intention, granulation tissue, collagen I vs. III, TGF-β, keloid vs. hypertrophic scar, factors delaying healing.' },
+        { id: 63, title: 'Thrombosis, Embolism & Infarction', sub: 'Virchow’s triad, lines of Zahn, red vs. white infarcts, fat/air/amniotic fluid/pulmonary embolism, DVT complications.' },
+        { id: 64, title: 'Hypersensitivity Reactions (Types I–IV)', sub: 'Mechanism, mediators, timing, and classic clinical examples of anaphylactic, cytotoxic, immune-complex, and delayed-type hypersensitivity.' },
+        { id: 65, title: 'Autoimmune Diseases & ANA Patterns', sub: 'SLE, rheumatoid arthritis, Sjögren’s, systemic sclerosis (diffuse vs. limited); anti-dsDNA, anti-Smith, anti-CCP, anti-Scl-70, anti-centromere.' },
+        { id: 66, title: 'Amyloidosis', sub: 'AL, AA, ATTR, Aβ2M, calcitonin-derived; Congo red apple-green birefringence under polarized light; renal/cardiac/tongue involvement.' },
+        { id: 67, title: 'Neoplasia: Hallmarks, Oncogenes & TSGs', sub: 'Proto-oncogenes (RAS, MYC, HER2, RET), tumor suppressors (p53, Rb, APC, BRCA), grading vs. staging, Warburg effect.' },
+        { id: 68, title: 'Paraneoplastic Syndromes & Tumor Markers', sub: 'SIADH, Cushing’s, hypercalcemia (PTHrP), Lambert-Eaton, acanthosis nigricans; AFP, β-hCG, CEA, CA-125, CA-19-9, PSA, calcitonin.' },
+        { id: 69, title: 'Nutritional & Aplastic Anemias', sub: 'Iron deficiency vs. anemia of chronic disease (hepcidin), megaloblastic (hypersegmented neutrophils, MCV >100), aplastic anemia/PNH.' },
+        { id: 70, title: 'Hemolytic Anemias & Hemoglobinopathies', sub: 'Hereditary spherocytosis, sickle cell disease (HbS), α/β-thalassemia, G6PD, warm vs. cold AIHA, intravascular vs. extravascular markers.' },
+        { id: 71, title: 'Acute & Chronic Leukemias', sub: 'AML (Auer rods, MPO, t(15;17)), ALL (TdT, t(9;22)), CML (Philadelphia chromosome, LAP score), CLL (smudge cells, CD5+/CD23+).' },
+        { id: 72, title: 'Hodgkin & Non-Hodgkin Lymphomas', sub: 'Reed-Sternberg variants (CD15/CD30), Hodgkin subtypes; follicular (t(14;18)), Burkitt (t(8;14)), mantle cell (t(11;14)), DLBCL.' },
+        { id: 73, title: 'Multiple Myeloma & Plasma Cell Dyscrasias', sub: 'CRAB criteria, M-spike, Bence-Jones proteins, rouleaux formation, Russell/Dutcher bodies, MGUS vs. Waldenström’s.' },
+        { id: 74, title: 'Bleeding, Platelet Disorders & DIC', sub: 'Hemophilia A/B, vWD, ITP, TTP (ADAMTS13), HUS, Glanzmann, Bernard-Soulier, DIC lab panel (PT/aPTT/D-dimer/fibrinogen).' },
+        { id: 75, title: 'Glomerulonephritis: Nephritic vs. Nephrotic', sub: 'Minimal change, FSGS, membranous, MPGN, PSGN, IgA nephropathy, Goodpasture, Alport, RPGN crescents; EM & IF patterns.' },
+        { id: 76, title: 'Vasculitis Classification & ANCA Patterns', sub: 'Large (giant cell, Takayasu), medium (PAN, Kawasaki), small vessel (GPA/c-ANCA, EGPA/p-ANCA, MPA, HSP/IgA vasculitis).' },
+        { id: 77, title: 'Atherosclerosis & Ischemic Heart Disease', sub: 'Pathogenesis (fatty streak to vulnerable plaque), MI timeline of gross & microscopic changes, reperfusion contraction band necrosis.' },
+        { id: 78, title: 'Cardiomyopathies & Myocarditis', sub: 'DCM, HCM (β-myosin mutation, asymmetric septal hypertrophy), RCM (endomyocardial fibrosis), viral/Chagas/giant cell myocarditis.' },
+        { id: 79, title: 'Lung Cancers & Pneumoconioses', sub: 'Adenocarcinoma (EGFR/ALK), squamous cell (keratin pearls), small cell (chromogranin/synaptophysin), carcinoid, mesothelioma (asbestos bodies).' },
+        { id: 80, title: 'Thyroid Neoplasms', sub: 'Papillary (Orphan Annie eyes, psammoma bodies, BRAF), follicular (capsular invasion), medullary (amyloid, RET), anaplastic.' },
+        { id: 81, title: 'GI Polyps & Colorectal Cancer Pathways', sub: 'Adenoma-carcinoma sequence (APC/KRAS/p53), MSI pathway (Lynch/MLH1), FAP, Peutz-Jeghers, serrated polyps.' },
+        { id: 82, title: 'Inflammatory Bowel Disease & Liver Pathology', sub: 'UC vs. Crohn’s gross/microscopic differences; steatosis, alcoholic hepatitis (Mallory-Denk bodies), cirrhosis, hemochromatosis, α1-AT deficiency.' }
+      ]},
+      { id: 'pharmacology', name: 'Pharmacology', short: 'Pharm', topics: [
+        { id: 83, title: 'Pharmacokinetics & CYP450 Metabolism', sub: 'Zero vs. first-order kinetics, bioavailability, Vd, clearance, t1/2, loading/maintenance dose, CYP450 inducers & inhibitors.' },
+        { id: 84, title: 'Pharmacodynamics, ADRs & Pharmacovigilance', sub: 'Full/partial agonists, competitive vs. non-competitive antagonists, therapeutic index, dose-response curves, ADR types (A–E), clinical trial phases.' },
+        { id: 85, title: 'Cholinomimetics & OP Poisoning', sub: 'Direct/indirect agonists (pilocarpine, neostigmine, physostigmine), atropine & pralidoxime (2-PAM) aging/reversal, myasthenia management.' },
+        { id: 86, title: 'Anticholinergics & Neuromuscular Blockers', sub: 'Atropine, scopolamine, ipratropium, tiotropium; depolarizing (succinylcholine) vs. non-depolarizing blockers (rocuronium, atracurium, sugammadex).' },
+        { id: 87, title: 'Sympathomimetics & Adrenergic Blockers', sub: 'Epinephrine, norepinephrine, dopamine, dobutamine, α1/α2/β1/β2 selectivity, cardioselective & non-selective beta-blockers, Dale’s vasomotor reversal.' },
+        { id: 88, title: 'Antihypertensive Drugs', sub: 'ACEi, ARBs, CCBs (DHP vs. non-DHP), thiazides, direct vasodilators (hydralazine, minoxidil, nitroprusside), pregnancy-safe agents.' },
+        { id: 89, title: 'Drugs for Heart Failure & Angina', sub: 'Nitrates (tolerance), ARNI (sacubitril-valsartan), SGLT2i, β-blockers, ivabradine, ranolazine, digoxin toxicity & antidote.' },
+        { id: 90, title: 'Antiarrhythmic Drugs (Vaughan Williams I–IV)', sub: 'Class IA/IB/IC, II, III (amiodarone ADRs), IV, adenosine, torsades de pointes risk, action potential duration effects.' },
+        { id: 91, title: 'Diuretics & Electrolyte Effects', sub: 'Acetazolamide, osmotic (mannitol), loop (furosemide), thiazide, K⁺-sparing (spironolactone, amiloride); site of action and ADRs.' },
+        { id: 92, title: 'Anticoagulants, Antiplatelets & Thrombolytics', sub: 'UFH vs. LMWH (protamine, HIT), warfarin (INR, Vit K), DOACs (dabigatran, rivaroxaban, reversal), aspirin/P2Y12/GP IIb/IIIa, alteplase.' },
+        { id: 93, title: 'NSAIDs, Paracetamol Toxicity & Gout Therapy', sub: 'COX-1/COX-2 selectivity, Rumack-Matthew nomogram & NAC, acute gout (NSAIDs, colchicine) vs. chronic urate-lowering (allopurinol, febuxostat).' },
+        { id: 94, title: 'Beta-Lactam Antibiotics & Cell Wall Inhibitors', sub: 'Penicillins, cephalosporins (generations 1–5), carbapenems, monobactams (aztreonam), β-lactamase inhibitors, vancomycin (red man syndrome).' },
+        { id: 95, title: 'Protein Synthesis Inhibitors', sub: 'Aminoglycosides, tetracyclines, macrolides, clindamycin, chloramphenicol, linezolid (serotonin syndrome), ribosomal subunit targets (30S/50S).' },
+        { id: 96, title: 'Fluoroquinolones, Antifungals & Metronidazole', sub: 'DNA gyrase inhibition & tendinopathy, disulfiram reaction; amphotericin B, azoles, echinocandins, flucytosine, terbinafine.' },
+        { id: 97, title: 'Antitubercular & Antileprosy Drugs', sub: 'HRZE mechanisms & ADRs, MDR-TB (bedaquiline, delamanid, linezolid, pretomanid), dapsone/rifampicin/clofazimine MDT.' },
+        { id: 98, title: 'Antiretroviral Therapy (ART)', sub: 'NRTIs (tenofovir, zidovudine, abacavir HLA-B*5701), NNRTIs, PIs (ritonavir boosting), INSTIs (dolutegravir), standard first-line regimens.' },
+        { id: 99, title: 'Antimalarials & Antiprotozoals', sub: 'Chloroquine, ACT (artemisinin derivatives), primaquine (G6PD, hypnozoites), quinine, severe malaria therapy, liposomal amphotericin B.' },
+        { id: 100, title: 'Antiepileptic Drugs', sub: 'Phenytoin (zero-order, gingival hyperplasia), valproate (teratogenicity), carbamazepine (HLA-B*1502), lamotrigine, ethosuximide, levetiracetam.' },
+        { id: 101, title: 'Antipsychotics & Antidepressants', sub: 'Typical vs. atypical (clozapine agranulocytosis), EPS & NMS; SSRIs, SNRIs, TCAs (cardiotoxicity), MAOIs (cheese reaction), lithium.' },
+        { id: 102, title: 'Antiparkinsonian Drugs & Opioids', sub: 'Levodopa/carbidopa, dopamine agonists, MAO-B/COMT inhibitors, amantadine; opioid receptor subtypes, morphine, methadone, naloxone/naltrexone.' },
+        { id: 103, title: 'Insulin, Oral Hypoglycemics & Weight Agents', sub: 'Insulin profiles, metformin (lactic acidosis), sulfonylureas, DPP-4i, GLP-1 RAs, SGLT2i (euglycemic DKA), pioglitazone.' },
+        { id: 104, title: 'Corticosteroids, Thyroid & Bone Drugs', sub: 'Glucocorticoid potency/duration, methimazole vs. PTU (pregnancy), bisphosphonates (ONJ), denosumab, teriparatide.' },
+        { id: 105, title: 'Anticancer Drugs & Targeted Therapy', sub: 'Cell-cycle specificity, alkylating (cyclophosphamide/mesna), platinum, anthracyclines (cardiotoxicity), vinca/taxanes, TKIs (imatinib), immune checkpoint inhibitors.' },
+        { id: 106, title: 'Immunosuppressants & Monoclonal Antibodies', sub: 'Cyclosporine, tacrolimus, sirolimus, mycophenolate, azathioprine (TPMT); TNF-α inhibitors, rituximab, trastuzumab, bevacizumab.' },
+        { id: 107, title: 'General & Local Anesthetics (Pharmacology)', sub: 'IV induction agents (propofol, ketamine, etomidate), inhaled agents (MAC), ester vs. amide LAs, nerve fiber sensitivity order.' }
+      ]},
+      { id: 'microbiology', name: 'Microbiology', short: 'Micro', topics: [
+        { id: 108, title: 'Bacterial Structure, Cell Wall & Sterilization', sub: 'Gram-positive vs. Gram-negative, LPS/endotoxin, exotoxins; autoclave, hot air oven, ETO, plasma, biological indicators, Spaulding classification.' },
+        { id: 109, title: 'Bacterial Genetics & Resistance Mechanisms', sub: 'Transformation, transduction (general/specialized), conjugation, transposons; ESBL, AmpC, carbapenemase, mecA (MRSA), vanA (VRE).' },
+        { id: 110, title: 'Culture Media, Stains & Diagnostics', sub: 'MacConkey, blood/chocolate agar, TCBS, LJ, SDA; ZN, Albert, India ink, GMS; MALDI-TOF, CBNAAT/GeneXpert, automated blood culture.' },
+        { id: 111, title: 'Immunology: Immunodeficiency & Vaccines', sub: 'Bruton’s, DiGeorge, SCID, CGD (NBT/DHR test), Job’s syndrome, complement deficiencies; live attenuated vs. killed vs. conjugate vaccines.' },
+        { id: 112, title: 'Gram-Positive Cocci: Staph & Strep', sub: 'S. aureus (TSST-1, PVL, coagulase), S. epidermidis; GAS (ASO, Lancefield), GBS (CAMP test), S. pneumoniae (optochin, bile solubility), Enterococcus.' },
+        { id: 113, title: 'Corynebacterium, Bacillus & Clostridium', sub: 'Diphtheria (Elek test, metachromatic granules), B. anthracis (poly-D-glutamate capsule, Medusa head), C. tetani, C. botulinum, C. perfringens, C. difficile.' },
+        { id: 114, title: 'Enterobacteriaceae & Vibrio', sub: 'E. coli (ETEC/EHEC/EPEC), Salmonella (Widal, enteric fever), Shigella, Klebsiella, Proteus; Vibrio cholerae (darting motility, cholera toxin).' },
+        { id: 115, title: 'Pseudomonas, Haemophilus, Bordetella & Brucella', sub: 'Exotoxin A, pyocyanin; H. influenzae (satellitism); B. pertussis (Bordet-Gengou); Brucella (Castaneda, zoonotic exposure).' },
+        { id: 116, title: 'Mycobacteria: TB, Leprosy & NTM', sub: 'M. tuberculosis (cord factor, IGRA, CBNAAT), M. leprae (modified ZN, footpad), Runyon classification of atypical mycobacteria (MAC, M. marinum).' },
+        { id: 117, title: 'Spirochetes & Bacterial STIs', sub: 'Treponema pallidum (VDRL/RPR vs. FTA-ABS/TPHA), Borrelia burgdorferi, Leptospira (MAT); N. gonorrhoeae, H. ducreyi, Calymmatobacterium.' },
+        { id: 118, title: 'Rickettsia, Chlamydia & Mycoplasma', sub: 'Scrub typhus (Orientia tsutsugamushi, eschar), Weil-Felix; C. trachomatis (serovars A–L2); M. pneumoniae (cold agglutinins, Eaton agent).' },
+        { id: 119, title: 'DNA Viruses & Herpesviridae', sub: 'HSV-1/2 (Tzanck), VZV, EBV (Paul-Bunnell/monospot), CMV (owl’s eye), HHV-8, Adenovirus, Parvovirus B19, HPV (E6/E7), Poxvirus.' },
+        { id: 120, title: 'RNA Viruses: Respiratory, Rabies & Arboviruses', sub: 'Influenza (antigenic shift/drift), measles/mumps, rabies (Negri bodies), polio, dengue (NS1/IgM), Japanese encephalitis, Kyasanur Forest disease.' },
+        { id: 121, title: 'HIV: Pathogenesis, Diagnosis & Monitoring', sub: 'Structure (gp120, gp41, p24), coreceptors (CCR5/CXCR4), NACO testing strategies (I–III), viral load & CD4 monitoring, window period.' },
+        { id: 122, title: 'Hepatitis Viruses (A–E) & Serology', sub: 'HBsAg, anti-HBs, HBeAg, anti-HBc IgM/IgG interpretation, acute vs. chronic vs. carrier vs. vaccinated profiles; HCV RNA; HEV pregnancy risk.' },
+        { id: 123, title: 'Superficial & Subcutaneous Mycoses', sub: 'Dermatophytes (Microsporum/Trichophyton/Epidermophyton), Malassezia (spaghetti & meatballs), Sporothrix schenckii (cigar-shaped), mycetoma, chromoblastomycosis.' },
+        { id: 124, title: 'Systemic & Opportunistic Fungi', sub: 'Candida (germ tube), Cryptococcus (India ink, latex), Aspergillus (acute angle), Mucor (broad non-septate, 90°), Histoplasma, Pneumocystis jirovecii.' },
+        { id: 125, title: 'Malaria: Plasmodium Species & Diagnosis', sub: 'Life cycle, exoerythrocytic schizogony, P. falciparum vs. vivax vs. malariae vs. ovale smear morphology, Maurer’s/Schüffner’s dots, RDTs (HRP-2/pLDH).' },
+        { id: 126, title: 'Leishmania, Trypanosoma & Toxoplasma', sub: 'LD bodies, rK39 test, PKDL, Chagas (Romana sign), African sleeping sickness, Toxoplasma ring-enhancing lesions & Sabin-Feldman dye test.' },
+        { id: 127, title: 'Intestinal Protozoa', sub: 'Entamoeba histolytica (flask-shaped ulcer, erythrophagocytosis), Giardia lamblia (falling leaf), Cryptosporidium/Cyclospora (acid-fast oocyst).' },
+        { id: 128, title: 'Helminths: Cestodes, Nematodes & Filaria', sub: 'Taenia solium (neurocysticercosis), Echinococcus (hydatid cyst), Ascaris, hookworm, Strongyloides (autoinfection), Wuchereria bancrofti (nocturnal periodicity).' }
+      ]},
+      { id: 'psm', name: 'PSM', short: 'PSM', topics: [
+        { id: 129, title: 'Levels of Prevention & Healthcare Delivery', sub: 'Primordial, primary, secondary, tertiary prevention; health promotion vs. specific protection; PHC/CHC/Sub-center/HWC population norms.' },
+        { id: 130, title: 'Screening Tests & ROC Curves', sub: 'Sensitivity, specificity, PPV, NPV (prevalence effect), likelihood ratios, lead-time & length-time bias, series vs. parallel testing.' },
+        { id: 131, title: 'Epidemiological Study Designs', sub: 'Cross-sectional, ecological, case-control, cohort (prospective/retrospective), RCT (phases, crossover, cluster); hierarchy of evidence.' },
+        { id: 132, title: 'Measures of Frequency & Association', sub: 'Incidence, prevalence, attack rate, case fatality rate; odds ratio, relative risk, attributable risk, population attributable risk, NNT/NNH.' },
+        { id: 133, title: 'Bias, Confounding & Causation', sub: 'Selection/recall/Berkson/Hawthorne bias, confounding vs. effect modification, randomization, blinding, Bradford Hill criteria.' },
+        { id: 134, title: 'Biostatistics: Distributions & Error Types', sub: 'Mean/median/mode, normal/skewed distribution, SD vs. SE, confidence intervals, p-value, Type I (α) & Type II (β) errors, statistical power.' },
+        { id: 135, title: 'Tests of Significance', sub: 'Student’s t-test (paired/unpaired), ANOVA, chi-square, Fisher’s exact, Mann-Whitney U, Wilcoxon, Kruskal-Wallis, Pearson/Spearman correlation.' },
+        { id: 136, title: 'National Immunization Schedule & Cold Chain', sub: 'NIS vaccines/doses/routes/sites, freeze-sensitive vs. heat-sensitive vaccines, ILR/deep freezer temperatures, VVM stages, open vial policy.' },
+        { id: 137, title: 'Disease Control, Elimination & Outbreaks', sub: 'Control vs. elimination vs. eradication, incubation period, serial interval, secondary attack rate, steps of outbreak investigation, epidemic curves.' },
+        { id: 138, title: 'Tuberculosis Control Programme (NTEP)', sub: 'Diagnostic algorithm, Nikshay, DSTB/DRTB regimens, TPT (TB preventive therapy), active case finding, elimination targets.' },
+        { id: 139, title: 'HIV/AIDS Control Programme (NACP)', sub: 'Sentinel surveillance, PPTCT, PEP regimens & window, 95-95-95 targets, ICTC/ART center functions, syndromic STI kits.' },
+        { id: 140, title: 'Malaria, Vector-Borne & Leprosy Control', sub: 'API, ABER, SPR, NCVBDC guidelines, Anopheles/Aedes/Culex/sandfly vectors, integrated vector management, NLEP MDT categories.' },
+        { id: 141, title: 'Non-Communicable Disease Control (NP-NCD)', sub: 'Screening cutoffs (DM, HTN, oral/breast/cervical cancer), WHO STEPS framework, rule of halves, modifiable risk factors.' },
+        { id: 142, title: 'Maternal & Child Health Indicators', sub: 'MMR, IMR, NMR (early/late), U5MR, stillbirth rate, perinatal mortality rate; denominators for each indicator; JSY/JSSK/RBSK.' },
+        { id: 143, title: 'Demography & Contraceptive Indices', sub: 'Demographic cycle (5 stages), population pyramids, TFR, NRR, GRR, couple protection rate (CPR), Pearl Index formula.' },
+        { id: 144, title: 'Nutrition & Nutritional Programmes', sub: 'Protein quality (NPU, biological value), PEM indicators (stunting/wasting/underweight), iodine/Vit A/iron deficiency programs, POSHAN Abhiyaan.' },
+        { id: 145, title: 'Environmental Health & Water Purification', sub: 'Break-point chlorination, orthotolidine test, residual chlorine, hardness, slow vs. rapid sand filters, air quality index, noise levels.' },
+        { id: 146, title: 'Occupational Health & ESI Act', sub: 'Pneumoconioses (silicosis, asbestosis, byssinosis, bagassosis, anthracosis), lead poisoning, ergonomics, ESI Act sickness/maternity/disablement benefits.' },
+        { id: 147, title: 'Biomedical Waste Management', sub: 'Yellow, red, white (translucent), blue categories; segregation, pre-treatment, incineration, autoclaving, sharps disposal rules.' },
+        { id: 148, title: 'Disaster Management, Health Planning & Global Agencies', sub: 'Disaster cycle, triage (red/yellow/green/black); Bhore/Mudaliar/Kartar Singh committees; Ayushman Bharat; WHO, UNICEF, SDG-3 targets.' }
+      ]},
+      { id: 'fmt', name: 'Forensic Medicine', short: 'FMT', topics: [
+        { id: 149, title: 'Medical Jurisprudence, Consent & Negligence', sub: 'Relevant IPC/BNS sections, informed vs. implied consent, age of consent, res ipsa loquitur, novus actus interveniens, professional secrecy.' },
+        { id: 150, title: 'Thanatology: Post-Mortem Changes', sub: 'Algor mortis, rigor mortis (sequence & conditions mimicking), livor mortis (color clues: CO, cyanide, H₂S), putrefaction, adipocere, mummification.' },
+        { id: 151, title: 'Estimation of Time Since Death & Autopsy', sub: 'Vitreous humor K⁺, gastric emptying, entomology; Virchow/Rokitansky/Ghon/Letulle techniques; viscera preservation (saturated NaCl vs. rectified spirit).' },
+        { id: 152, title: 'Identification & Forensic Age Estimation', sub: 'Dactylography, Gustafson’s method, tooth eruption (temporary vs. permanent), ossification centers (wrist, elbow, pelvis, skull sutures), cheiloscopy.' },
+        { id: 153, title: 'Asphyxial Deaths', sub: 'Hanging (complete/partial, typical/atypical, ligature mark) vs. strangulation vs. throttling (hyoid fracture); drowning (diatoms, washerwoman hands).' },
+        { id: 154, title: 'Mechanical Injuries', sub: 'Abrasion (age by color), contusion (ecchymosis colors), laceration vs. incised vs. stab wound, defense wounds, hesitation cuts.' },
+        { id: 155, title: 'Firearm Wounds & Ballistics', sub: 'Entry vs. exit wound, abrasion/grease collar, contact/close/intermediate/distant range (charring, singeing, tattooing), rifled vs. smoothbore.' },
+        { id: 156, title: 'Sexual Offences & Medico-Legal Exam', sub: 'POCSO Act, consent age, rape examination protocol, seminal stain tests (acid phosphatase, Florence, Barberio), DNA fingerprinting.' },
+        { id: 157, title: 'Poisoning: General Principles & Antidotes', sub: 'Decontamination (gastric lavage contraindications), activated charcoal, chelating agents (BAL, EDTA, DMSA, penicillamine), specific antidotes table.' },
+        { id: 158, title: 'Heavy Metal Poisoning', sub: 'Arsenic (Mees lines, raindrop pigmentation, rice-water stools), lead (basophilic stippling, Burtonian line), mercury (erethism, acrodynia), thallium.' },
+        { id: 159, title: 'Common Toxidromes & Snakebite', sub: 'OP/carbamate, anticholinergic (datura), opioid, sympathomimetic, cyanide, yellow phosphorus; cobra/krait (neurotoxic) vs. viper (hemotoxic).' },
+        { id: 160, title: 'Alcohol Intoxication & Medico-Legal Aspects', sub: 'Ethanol kinetics (Widmark formula), blood alcohol limits, methanol poisoning (formic acid, optic neuritis, fomepizole/ethanol), ethylene glycol.' }
+      ]},
+      { id: 'medicine', name: 'General Medicine', short: 'Med', topics: [
+        { id: 161, title: 'Acute Coronary Syndromes & ECG Localization', sub: 'STEMI vs. NSTEMI vs. unstable angina, troponins, vessel-lead localization, primary PCI vs. thrombolysis windows, post-MI complications.' },
+        { id: 162, title: 'Heart Failure & Cardiomyopathies', sub: 'HFrEF vs. HFpEF, 4-pillar GDMT, acute pulmonary edema management, shock profiles (cardiogenic, distributive, hypovolemic, obstructive).' },
+        { id: 163, title: 'Valvular Heart Disease & Murmurs', sub: 'AS, AR, MS, MR; dynamic auscultation maneuvers (Valsalva, handgrip, squatting, inspiration/Carvallo’s sign), indications for surgery.' },
+        { id: 164, title: 'Infective Endocarditis', sub: 'Modified Duke criteria, acute vs. subacute organisms (S. aureus, viridans, S. bovis, HACEK), empiric therapy, prophylaxis indications.' },
+        { id: 165, title: 'Arrhythmias & AV Blocks', sub: 'AFib (CHA₂DS₂-VASc, rate vs. rhythm), SVT (adenosine), VT/VF, Mobitz I vs. II vs. complete heart block, WPW delta wave, Brugada.' },
+        { id: 166, title: 'Hypertension & Hypertensive Emergencies', sub: 'ACC/AHA cutoffs, secondary hypertension workup (fibromuscular dysplasia, Conn’s, pheochromocytoma), emergency vs. urgency, target BP reduction rates.' },
+        { id: 167, title: 'Adult Congenital Heart Disease & Pulmonary HTN', sub: 'ASD (fixed split S2), VSD, PDA, coarctation of aorta, Eisenmenger syndrome; pulmonary hypertension groups & targeted vasodilators.' },
+        { id: 168, title: 'Bronchial Asthma & COPD', sub: 'GINA stepwise therapy, acute severe asthma; GOLD ABE staging, LTOT indications, acute COPD exacerbation (NIV criteria).' },
+        { id: 169, title: 'Pneumonia, Pleural Effusion & Pneumothorax', sub: 'CAP/HAP/VAP, CURB-65, atypical organisms; Light’s criteria (transudate vs. exudate), empyema; tension vs. spontaneous pneumothorax.' },
+        { id: 170, title: 'ILD, Sarcoidosis & Pulmonary Embolism', sub: 'IPF vs. NSIP vs. hypersensitivity pneumonitis; sarcoidosis (non-caseating granuloma, ACE, Löfgren’s); PE (Wells score, D-dimer, CTPA, thrombolysis).' },
+        { id: 171, title: 'AKI, CKD & Renal Replacement', sub: 'KDIGO staging, pre-renal (FENa <1%) vs. ATN (muddy brown casts); CKD complications (anemia, MBD); urgent dialysis indications (AEIOU).' },
+        { id: 172, title: 'Fluid, Electrolyte & ABG Disorders', sub: 'Hyponatremia (osmotic demyelination), hyperkalemia (ECG progression & emergency management), hypokalemia (U wave), hypocalcemia/hypercalcemia.' },
+        { id: 173, title: 'GI Bleeding & Peptic Ulcer Disease', sub: 'Upper vs. lower GI bleed, Forrest classification, variceal bleed (octreotide, terlipressin, band ligation), H. pylori eradication regimens.' },
+        { id: 174, title: 'Cirrhosis, Portal HTN & Liver Failure', sub: 'Child-Pugh & MELD scores, SAAG ≥1.1, SBP (PMN ≥250), hepatic encephalopathy (lactulose, rifaximin), hepatorenal syndrome, ALF criteria.' },
+        { id: 175, title: 'Acute & Chronic Pancreatitis', sub: 'Revised Atlanta criteria, etiology (gallstones, alcohol), BISAP/Ranson’s, early fluid/nutrition, chronic pancreatitis calcifications & steatorrhea.' },
+        { id: 176, title: 'IBD & Malabsorption Syndromes', sub: 'UC vs. Crohn’s extraintestinal manifestations and biologic therapy; celiac disease (anti-tTG, HLA-DQ2/DQ8), Whipple’s, tropical sprue.' },
+        { id: 177, title: 'Diabetes Mellitus, DKA & HHS', sub: 'ADA diagnostic criteria, DKA vs. HHS labs & management (fluids, K⁺ replacement, insulin), diabetic nephropathy/retinopathy/neuropathy screening.' },
+        { id: 178, title: 'Thyroid Disorders & Emergencies', sub: 'Graves’ vs. toxic multinodular goiter vs. subacute thyroiditis (de Quervain’s), Hashimoto’s, thyroid storm (Burch-Wartofsky), myxedema coma.' },
+        { id: 179, title: 'Adrenal Disorders', sub: 'Cushing’s syndrome diagnostic algorithm (DST, midnight cortisol, ACTH), Addison’s (ACTH stimulation), Conn’s (ARR), pheochromocytoma (metanephrines).' },
+        { id: 180, title: 'Pituitary Disorders, DI & SIADH', sub: 'Prolactinoma (cabergoline), acromegaly (IGF-1, OGTT), central vs. nephrogenic DI (water deprivation/desmopressin test), SIADH management.' },
+        { id: 181, title: 'Stroke Syndromes & Acute Management', sub: 'Ischemic vs. hemorrhagic, tPA (4.5 hr) & mechanical thrombectomy (24 hr) windows, permissive hypertension, secondary prevention.' },
+        { id: 182, title: 'Seizures, Epilepsy & Status Epilepticus', sub: 'Focal vs. generalized classification, absence/JME/Tonic-clonic, status epilepticus stepwise protocol (lorazepam → levetiracetam/valproate/phenytoin).' },
+        { id: 183, title: 'Movement Disorders & Wilson’s Disease', sub: 'Parkinson’s vs. Parkinson-plus (PSP, MSA, CBS), Huntington’s (CAG repeats), essential tremor, Wilson’s (KF ring, ceruloplasmin, ATP7B).' },
+        { id: 184, title: 'Demyelinating & Neuromuscular Disorders', sub: 'Multiple sclerosis (McDonald criteria, oligoclonal bands, optic neuritis), GBS (albuminocytologic dissociation), CIDP, myasthenia gravis, ALS/MND.' },
+        { id: 185, title: 'CNS Infections & Headache Syndromes', sub: 'CSF profiles (bacterial, viral, fungal, tuberculous meningitis), HSV encephalitis (temporal lobe); migraine, cluster, tension, trigeminal neuralgia.' },
+        { id: 186, title: 'Rheumatoid Arthritis & Spondyloarthropathies', sub: 'RA (DMARDs, Felty’s, swan-neck/boutonnière), ankylosing spondylitis (HLA-B27, bamboo spine), reactive arthritis, psoriatic arthritis.' },
+        { id: 187, title: 'SLE, Scleroderma, APS & Gout', sub: 'SLE criteria & lupus nephritis classes, CREST vs. diffuse scleroderma, APS (recurrent thrombosis/pregnancy loss), monosodium urate vs. CPPD crystals.' },
+        { id: 188, title: 'HIV Opportunistic Infections & CD4 Cutoffs', sub: 'CD4 <200 (PJP, TMP-SMX), <100 (Toxoplasma, Cryptococcus), <50 (CMV retinitis, MAC); IRIS presentation.' },
+        { id: 189, title: 'Sepsis, FUO & Oncologic Emergencies', sub: 'Sepsis-3 (SOFA/qSOFA), 1-hour bundle; FUO definition/etiologies; tumor lysis syndrome (rasburicase), febrile neutropenia, SVC syndrome, hypercalcemia.' },
+        { id: 190, title: 'Transfusion Medicine & Ventilator Basics', sub: 'Acute hemolytic/febrile non-hemolytic/TRALI/TACO reactions; basic modes (AC/VC, SIMV, PSV), ARDSnet low tidal volume strategy.' }
+      ]},
+      { id: 'surgery', name: 'General Surgery', short: 'Surg', topics: [
+        { id: 191, title: 'Surgical Infections, SSIs & Abscesses', sub: 'Clean/clean-contaminated/contaminated/dirty wounds, antibiotic prophylaxis timing, cellulitis vs. necrotizing fasciitis (LRINEC), tetanus prophylaxis.' },
+        { id: 192, title: 'Wound Healing, Grafts & Flaps', sub: 'Skin grafts (STSG vs. FTSG, take phases), flaps (random vs. axial, pedicled vs. free), pressure ulcers staging, wound dehiscence.' },
+        { id: 193, title: 'Shock, Fluid Resuscitation & Nutrition', sub: 'Hemorrhagic shock classes I–IV, massive transfusion protocol (1:1:1), enteral vs. parenteral nutrition indications, refeeding syndrome.' },
+        { id: 194, title: 'Burns: Assessment & Management', sub: 'Wallace rule of nines, Lund-Browder, Parkland formula (4 mL/kg/%TBSA), airway inhalation injury, escharotomy, topical agents (silver sulfadiazine).' },
+        { id: 195, title: 'Breast Carcinoma & Benign Breast Disease', sub: 'Triple assessment, molecular subtypes (Luminal A/B, HER2+, TNBC), TNM staging, BCS vs. MRM, SLNB; fibroadenoma, phyllodes, mastitis.' },
+        { id: 196, title: 'Thyroid Swellings & Thyroidectomy', sub: 'TIRADS, Bethesda classification (I–VI), surgical indications, complications (RLN/EBSLN injury, hypocalcemia/hypoparathyroidism, hematoma).' },
+        { id: 197, title: 'Parathyroid, Adrenal & MEN Syndromes', sub: 'Primary hyperparathyroidism (sestamibi), MEN 1/2A/2B components, adrenal incidentaloma workup, pheochromocytoma α- then β-blockade.' },
+        { id: 198, title: 'Salivary Gland Tumors & Neck Swellings', sub: 'Pleomorphic adenoma, Warthin’s, mucoepidermoid, adenoid cystic (perineural invasion); branchial cyst, thyroglossal cyst (Sistrunk), cystic hygroma.' },
+        { id: 199, title: 'Esophageal Disorders & Carcinoma', sub: 'Achalasia (bird-beak, Heller myotomy), GERD (Nissen), Barrett’s, squamous vs. adenocarcinoma esophagus, Boerhaave vs. Mallory-Weiss.' },
+        { id: 200, title: 'Stomach: Ulcer Complications, Cancer & GIST', sub: 'Perforated/bleeding/obstructing PUD, Lauren classification, D2 lymphadenectomy, dumping syndrome, GIST (CD117/c-KIT, imatinib).' },
+        { id: 201, title: 'Intestinal Obstruction, Volvulus & Ischemia', sub: 'Small vs. large bowel obstruction signs, closed-loop obstruction, sigmoid (coffee-bean) vs. cecal volvulus, acute mesenteric ischemia.' },
+        { id: 202, title: 'Appendicitis, Meckel’s & Carcinoid Tumors', sub: 'Alvarado score, appendicular mass (Ochsner-Sherren), Meckel’s rule of 2s, GI carcinoid syndrome (right-sided valve fibrosis, 5-HIAA).' },
+        { id: 203, title: 'Colorectal Cancer, Diverticulitis & Anorectal', sub: 'TNM staging, right vs. left colon cancer, LAR/APR, Hinchey staging; hemorrhoids, anal fissure, fistula-in-ano (Goodsall’s rule), pilonidal sinus.' },
+        { id: 204, title: 'Gallstones, Cholecystitis & Cholangitis', sub: 'Tokyo guidelines, Murphy’s sign, Charcot’s triad, Reynolds’ pentad, Mirizzi syndrome, gallstone ileus, ERCP indications, Strasberg bile duct injury.' },
+        { id: 205, title: 'Liver Tumors, Abscess & Surgical Portal HTN', sub: 'HCC (BCLC, Milan criteria), hemangioma, FNH, hepatic adenoma; amebic vs. pyogenic abscess; TIPS & surgical shunts.' },
+        { id: 206, title: 'Pancreatic Carcinoma & Pseudocyst', sub: 'Courvoisier’s law, Whipple procedure (pancreaticoduodenectomy), pseudocyst (6-week rule, cystogastrostomy), neuroendocrine tumors (insulinoma).' },
+        { id: 207, title: 'Hernias: Inguinal, Femoral & Ventral', sub: 'Nyhus classification, Lichtenstein vs. TEP/TAPP, Richter’s/Littre’s/sliding/pantaloon hernias, incarcerated vs. strangulated.' },
+        { id: 208, title: 'Splenic Injuries & Splenectomy', sub: 'AAST grading, non-operative management criteria, OPSI prevention (pneumococcal, Hib, meningococcal vaccines), Howell-Jolly bodies.' },
+        { id: 209, title: 'Trauma: ATLS, FAST & Chest Injuries', sub: 'ABCDE primary survey, eFAST windows, tension pneumothorax, open pneumothorax, flail chest, cardiac tamponade (Beck’s triad), massive hemothorax.' },
+        { id: 210, title: 'Vascular Surgery & Diabetic Foot', sub: 'AAA (>5.5 cm repair), acute limb ischemia (6 P’s), Buerger’s disease, ABI, DVT, varicose veins (CEAP, Trendelenburg test), Wagner ulcer grading.' },
+        { id: 211, title: 'Renal Stones & Urological Malignancies', sub: 'Stone types & PCNL/ESWL/URS indications; RCC (clear cell, VHL), bladder TCC (painless hematuria, BCG), BPH vs. prostate cancer (PSA, Gleason).' },
+        { id: 212, title: 'Testicular Torsion & Testicular Tumors', sub: 'Torsion (Prehn’s negative, bell-clapper) vs. epididymo-orchitis; seminoma vs. non-seminoma (AFP, β-hCG, LDH), high inguinal orchidectomy.' },
+        { id: 213, title: 'Pediatric Surgery Essentials', sub: 'Hypertrophic pyloric stenosis (olive mass, hypochloremic metabolic alkalosis), intussusception (target sign), TEF, Hirschsprung’s, CDH, malrotation.' },
+        { id: 214, title: 'Neurosurgery: Head Injury & Raised ICP', sub: 'EDH (biconvex, MMA) vs. SDH (crescent, bridging veins) vs. SAH (thunderclap), GCS scoring, Monro-Kellie doctrine, herniation syndromes.' },
+        { id: 215, title: 'Surgical Instruments, Sutures & Drains', sub: 'Absorbable vs. non-absorbable sutures, monofilament vs. braided, trocar/laparoscopy ports, Jackson-Pratt/Penrose/intercostal chest drains.' },
+        { id: 216, title: 'Organ Transplantation & Rejection', sub: 'Hyperacute, acute (cellular/humoral), chronic rejection; brain death criteria, cold ischemia preservation solutions (UW).' }
+      ]},
+      { id: 'obg', name: 'OBG', short: 'OBG', topics: [
+        { id: 217, title: 'Normal Labor, Mechanism & Partograph', sub: 'Cardinal movements of labor, stages 1–4, WHO Labour Care Guide/modified partograph (alert vs. action line), active management of 3rd stage.' },
+        { id: 218, title: 'Abnormal & Obstructed Labor', sub: 'Occipitoposterior, breech (Burns-Marshall, Lovset), face/brow presentation, shoulder dystocia (HELPERR/McRoberts), Bandl’s ring, uterine rupture.' },
+        { id: 219, title: 'Hypertensive Disorders of Pregnancy', sub: 'Gestational HTN, preeclampsia (with/without severe features), eclampsia (MgSO₄ Pritchard/Zuspan, toxicity), HELLP syndrome, aspirin prophylaxis.' },
+        { id: 220, title: 'Antepartum Hemorrhage', sub: 'Placenta previa (painless, vasa previa), placenta accreta spectrum (risk after CS), abruptio placentae (painful, DIC, Couvelaire uterus).' },
+        { id: 221, title: 'Postpartum Hemorrhage (PPH)', sub: '4 T’s (tone, tissue, trauma, thrombin), uterotonics (oxytocin, methylergometrine, carboprost, misoprostol), Bakri balloon, B-Lynch suture.' },
+        { id: 222, title: 'Ectopic Pregnancy & Abortion', sub: 'Ectopic (β-hCG discriminatory zone, methotrexate criteria, salpingectomy vs. salpingostomy); threatened/inevitable/incomplete/missed/septic abortion, cervical incompetence.' },
+        { id: 223, title: 'Rh Isoimmunization & Fetal Surveillance', sub: 'ICT/DCT, anti-D prophylaxis (28 wks & 72 hrs), Kleihauer-Betke, MCA-PSV Doppler; biophysical profile (Manning), NST, CTG decelerations (early/late/variable).' },
+        { id: 224, title: 'GDM & Medical Disorders in Pregnancy', sub: 'DIPSI/IADPSG screening, glycemic targets, insulin vs. metformin; heart disease (NYHA, Eisenmenger contraindication), anemia in pregnancy.' },
+        { id: 225, title: 'Multiple Gestation & FGR', sub: 'Chorionicity/amnionicity (lambda vs. T-sign), twin-to-twin transfusion syndrome (TTTS, Quintero); symmetric vs. asymmetric FGR.' },
+        { id: 226, title: 'Preterm Labor, PROM & Induction', sub: 'Tocolytics, antenatal corticosteroids (betamethasone/dexamethasone), MgSO₄ neuroprotection; Bishop score, prostaglandins, Foley induction.' },
+        { id: 227, title: 'Puerperium & Puerperal Complications', sub: 'Uterine involution, lochia (rubra/serosa/alba), puerperal sepsis, mastitis/breast abscess, postpartum blues vs. depression vs. psychosis.' },
+        { id: 228, title: 'Contraception & Family Planning', sub: 'WHO MEC categories, COCPs (non-contraceptive benefits & contraindications), POPs, DMPA, Cu-T/LNG-IUS, emergency contraception, sterilization.' },
+        { id: 229, title: 'Infertility & ART', sub: 'WHO semen analysis parameters, tubal patency (HSG, laparoscopy), ovulation induction (letrozole, clomiphene), OHSS, IUI/IVF/ICSI.' },
+        { id: 230, title: 'PCOS & Abnormal Uterine Bleeding', sub: 'Rotterdam criteria, hyperandrogenism, insulin resistance; FIGO PALM-COEIN classification, endometrial biopsy indications.' },
+        { id: 231, title: 'Amenorrhea & DSD', sub: 'Primary vs. secondary evaluation algorithm, Turner (45,X), MRKH (absent uterus, 46,XX), androgen insensitivity (46,XY), Sheehan’s, Asherman’s.' },
+        { id: 232, title: 'Fibroids, Adenomyosis & Endometriosis', sub: 'FIGO fibroid types, red degeneration, medical/surgical therapy; adenomyosis (boggy uterus); endometriosis (chocolate cyst, laparoscopy).' },
+        { id: 233, title: 'Pelvic Organ Prolapse & Incontinence', sub: 'POP-Q quantification, cystocele/rectocele/enterocele, Fothergill’s vs. hysterectomy; stress vs. urge vs. overflow incontinence.' },
+        { id: 234, title: 'PID & Vaginal Discharge Differentials', sub: 'Bacterial vaginosis (clue cells, whiff test), candidiasis, trichomoniasis (strawberry cervix); PID criteria & Fitz-Hugh-Curtis syndrome.' },
+        { id: 235, title: 'Cervical Cancer Screening & Staging', sub: 'Pap/LBC, HPV DNA, colposcopy, VIA/VILI, CIN 1–3, HPV vaccine; FIGO 2018 staging & Wertheim’s hysterectomy vs. chemoradiation.' },
+        { id: 236, title: 'Endometrial Hyperplasia & Carcinoma', sub: 'Type I (estrogen-dependent, PTEN) vs. Type II (serous, p53), atypical hyperplasia risk, staging & surgical management.' },
+        { id: 237, title: 'Ovarian Tumors & Vulvar/Vaginal Cancer', sub: 'Epithelial (serous, mucinous, Brenner), germ cell (dysgerminoma, yolk sac/Schiller-Duval, teratoma), sex cord (granulosa/Call-Exner); Paget’s/SCC vulva.' },
+        { id: 238, title: 'Gestational Trophoblastic Disease', sub: 'Complete (46,XX, snowstorm) vs. partial mole (triploid), choriocarcinoma, WHO prognostic scoring, EMA-CO vs. methotrexate.' },
+        { id: 239, title: 'Menopause, HRT & Osteoporosis', sub: 'FSH/LH criteria, vasomotor symptoms, GSM, HRT indications/contraindications (unopposed estrogen risk), DEXA T-score.' },
+        { id: 240, title: 'Obstetric Instruments, Pelvis & MTP Act', sub: 'Forceps vs. ventouse, fetal skull diameters (SOB, OF, MV), Caldwell-Moloy pelvis types; MTP Act 2021 amendment (20 & 24 wks).' }
+      ]},
+      { id: 'paediatrics', name: 'Paediatrics', short: 'Paed', topics: [
+        { id: 241, title: 'Neonatal Resuscitation (NRP) & Apgar', sub: 'Golden minute, PPV/chest compressions (3:1), epinephrine doses, delayed cord clamping, Apgar score components & interpretation.' },
+        { id: 242, title: 'Neonatal Jaundice & Kernicterus', sub: 'Physiological vs. pathological, Kramer’s rule, breast milk vs. breastfeeding jaundice, phototherapy & exchange transfusion thresholds, biliary atresia.' },
+        { id: 243, title: 'Newborn Respiratory Distress', sub: 'RDS/HMD (ground glass, surfactant), TTN (fluid in fissures), MAS, PPHN, congenital diaphragmatic hernia (avoid bag-mask).' },
+        { id: 244, title: 'Neonatal Sepsis, HIE & Hypoglycemia', sub: 'Early vs. late onset sepsis organisms, Sarnat staging & therapeutic hypothermia, premature/LBW/SGA definitions, hypoglycemia cutoffs.' },
+        { id: 245, title: 'Growth Charts & Developmental Milestones', sub: 'WHO growth standards (Z-scores), weight/height velocity, gross/fine motor/social/language milestones, primitive reflexes appearance & disappearance.' },
+        { id: 246, title: 'Severe Acute Malnutrition (SAM)', sub: 'WHO criteria (WHZ <−3, MUAC <11.5 cm, edema), kwashiorkor vs. marasmus, 10 steps of management, F-75 (stabilization) vs. F-100 (rehab).' },
+        { id: 247, title: 'Diarrhea & Dehydration (IMNCI)', sub: 'Plan A/B/C fluid regimens, low-osmolarity ORS composition, zinc duration/dose, bloody diarrhea/dysentery management.' },
+        { id: 248, title: 'Pediatric Respiratory Infections', sub: 'Croup (steeple sign, dexamethasone/epi), epiglottitis (thumb sign), bronchiolitis (RSV), pertussis, pediatric pneumonia IMNCI classification.' },
+        { id: 249, title: 'Congenital Heart Diseases', sub: 'Acyanotic (VSD, ASD, PDA) vs. cyanotic (TOF boot-shaped heart/Tet spells, TGA egg-on-string, TAPVC snowman, truncus, tricuspid atresia).' },
+        { id: 250, title: 'Acute Rheumatic Fever', sub: 'Modified Jones criteria (low vs. moderate/high-risk populations), major/minor criteria, secondary benzathine penicillin prophylaxis duration.' },
+        { id: 251, title: 'Kawasaki Disease', sub: 'CRASH & Burn criteria, coronary artery aneurysms, IVIG + high-dose aspirin, echo surveillance, incomplete Kawasaki.' },
+        { id: 252, title: 'Pediatric Renal & Wilms Tumor', sub: 'Minimal change disease (steroid response/relapse), PSGN, VUR grading, hemolytic uremic syndrome, Wilms tumor (WAGR, Denys-Drash).' },
+        { id: 253, title: 'Pediatric Neurology & NTDs', sub: 'Simple vs. complex febrile seizures, West syndrome (hypsarrhythmia, ACTH/vigabatrin), cerebral palsy types, spina bifida/folate prophylaxis.' },
+        { id: 254, title: 'Congenital Hypothyroidism & IEM', sub: 'Newborn screening (TSH/T4), galactosemia, CAH (21-hydroxylase deficiency salt-wasting crisis), Down syndrome clinical associations.' },
+        { id: 255, title: 'Pediatric Exanthems', sub: 'Measles (Koplik spots), rubella, varicella (dewdrop on rose petal), erythema infectiosum (slapped cheek), roseola (HHV-6), scarlet fever.' },
+        { id: 256, title: 'Pediatric Hematology & Oncology', sub: 'Iron deficiency, β-thalassemia major (hypertransfusion, chelation), ALL (most common pediatric malignancy), neuroblastoma (N-myc, VMA/HVA).' },
+        { id: 257, title: 'Childhood Immunization & Catch-Up', sub: 'IAP vs. NIS schedule, rotavirus age limits, IPV/fIPV, PCV, MMR, typhoid conjugate, HPV, special vaccines for asplenia/immunocompromised.' },
+        { id: 258, title: 'Pediatric Emergencies & Poisoning', sub: 'PALS shock/arrhythmia algorithms, foreign body aspiration (bronchoscopy), hydrocarbon/iron ingestion, Reye syndrome.' }
+      ]},
+      { id: 'ortho', name: 'Orthopaedics', short: 'Ortho', topics: [
+        { id: 259, title: 'Fracture Healing & Complications', sub: 'Primary vs. secondary healing, Salter-Harris physeal injuries (I–V), non-union/malunion, compartment syndrome (pain on passive stretch), fat embolism, myositis ossificans.' },
+        { id: 260, title: 'Supracondylar Fracture of Humerus', sub: 'Extension vs. flexion type, Gartland classification, AIN/brachial artery injury, Volkmann’s ischemic contracture, cubitus varus (gunstock).' },
+        { id: 261, title: 'Forearm & Wrist Fractures', sub: 'Colles’ (dinner-fork), Smith’s (garden-spade), Barton’s, Monteggia vs. Galeazzi, scaphoid fracture (AVN risk, cast).' },
+        { id: 262, title: 'Neck of Femur & Lower Limb Fractures', sub: 'Garden staging, AVN risk, osteosynthesis vs. arthroplasty; intertrochanteric, femoral shaft, tibial plateau, malleolar fractures.' },
+        { id: 263, title: 'Joint Dislocations & Nerve Injuries', sub: 'Anterior shoulder (axillary nerve, Bankart/Hill-Sachs), posterior hip (sciatic, FADIR) vs. anterior hip (FABER), Holstein-Lewis (radial nerve).' },
+        { id: 264, title: 'Bone Tumors', sub: 'Osteosarcoma (Codman triangle, sunburst), Ewing’s (onion-skin, t(11;22)), GCT (soap-bubble, epiphyseal), osteochondroma, osteoid osteoma.' },
+        { id: 265, title: 'Osteomyelitis & Septic Arthritis', sub: 'Acute/chronic osteomyelitis (sequestrum, involucrum), organisms (S. aureus, Salmonella in sickle cell), septic arthritis (Kocher criteria).' },
+        { id: 266, title: 'Spinal TB (Pott’s Spine) & Disc Prolapse', sub: 'Paradiscal lesion, gibbus, cold abscess, Pott’s paraplegia; L4–L5/L5–S1 radiculopathy, straight leg raise, cauda equina emergency.' },
+        { id: 267, title: 'Metabolic Bone Disease', sub: 'Rickets (cupping/fraying/widening, rachitic rosary) vs. osteomalacia (Looser zones), osteoporosis (DEXA, fragility fractures), Paget’s (ALP, mosaic bone).' },
+        { id: 268, title: 'Pediatric Orthopaedics', sub: 'DDH (Barlow/Ortolani, Pavlik harness), CTEV/clubfoot (Ponseti serial casting), Legg-Calvé-Perthes, SCFE (Klein’s line), genu varum/valgum.' },
+        { id: 269, title: 'Osteoarthritis vs. Rheumatoid Arthritis (Ortho)', sub: 'Heberden/Bouchard nodes, joint space narrowing/osteophytes/subchondral sclerosis; inflammatory arthropathy deformities & arthroplasty indications.' },
+        { id: 270, title: 'Tendon Disorders & Nerve Entrapments', sub: 'De Quervain’s (Finkelstein), trigger finger, tennis/golfer’s elbow, rotator cuff tear (impingement), tarsal tunnel syndrome.' }
+      ]},
+      { id: 'ophthal', name: 'Ophthalmology', short: 'Ophth', topics: [
+        { id: 271, title: 'Corneal Ulcers & Keratoconus', sub: 'Bacterial, fungal (feathery edges, satellites), HSV (dendritic), Acanthamoeba (ring infiltrate, contact lens); keratoconus (Munson’s sign).' },
+        { id: 272, title: 'Glaucoma: POAG, PACG & Antiglaucoma Drugs', sub: 'Cup-disc ratio, field defects, acute angle-closure emergency, congenital glaucoma (buphthalmos, Haab’s striae); PG analogs, β-blockers, CAI, α2 agonists.' },
+        { id: 273, title: 'Cataract & IOL Surgery', sub: 'Senile/congenital/traumatic/steroid-induced (PSC), phacoemulsification vs. SICS, SRK formula, posterior capsular opacification, endophthalmitis.' },
+        { id: 274, title: 'Uveitis & Red Eye Differentials', sub: 'Anterior uveitis (keratic precipitates, cells/flare, miotic pupil), posterior uveitis (toxoplasmosis), sympathetic ophthalmitis, conjunctivitis vs. episcleritis vs. scleritis.' },
+        { id: 275, title: 'Diabetic & Hypertensive Retinopathy', sub: 'NPDR vs. PDR (neovascularization), macular edema (anti-VEGF), PRP; hypertensive grades (silver/copper wiring, AV nicking, Keith-Wagener-Barker).' },
+        { id: 276, title: 'Retinal Vascular Occlusions & Detachment', sub: 'CRAO (cherry-red spot) vs. CRVO (blood & thunder); rhegmatogenous vs. tractional vs. exudative detachment, photopsia/floaters/curtain.' },
+        { id: 277, title: 'Age-Related Macular Degeneration (AMD)', sub: 'Dry (drusen, AREDS2) vs. wet (CNVM, subretinal hemorrhage, anti-VEGF), Amsler grid metamorphopsia, central scotoma.' },
+        { id: 278, title: 'Optic Nerve Disorders', sub: 'Papilledema (bilateral, enlarged blind spot), optic neuritis (RAPD, painful movement, MS), anterior ischemic optic neuropathy, primary vs. secondary atrophy.' },
+        { id: 279, title: 'Visual Pathway Defects & Pupillary Reflexes', sub: 'Bitemporal hemianopia, homonymous hemianopia, pie-in-the-sky/floor, macular sparing; Marcus Gunn pupil (RAPD), Argyll Robertson, Holmes-Adie, Horner’s.' },
+        { id: 280, title: 'Extraocular Muscles, Squint & CN Palsies', sub: 'Actions/nerve supply (LR6SO4R3), III/IV/VI nerve palsies, esotropia/exotropia, Hirschberg test, amblyopia occlusion therapy.' },
+        { id: 281, title: 'Refractive Errors & Optics', sub: 'Myopia, hypermetropia, astigmatism (Sturm’s conoid), presbyopia, retinoscopy neutralization, LASIK/PRK/SMILE basics.' },
+        { id: 282, title: 'Ocular Trauma, Orbit & Retinoblastoma', sub: 'Chemical burns (alkali > acid), blowout fracture, orbital cellulitis vs. preseptal, retinoblastoma (leukocoria, Flexner-Wintersteiner rosettes, Rb gene).' }
+      ]},
+      { id: 'ent', name: 'ENT', short: 'ENT', topics: [
+        { id: 283, title: 'Otitis Media & Cholesteatoma', sub: 'ASOM stages, OME (glue ear), CSOM mucosal vs. squamous (atticoantral), cholesteatoma complications (mastoiditis, lateral sinus thrombosis, meningitis).' },
+        { id: 284, title: 'Otosclerosis & Conductive Hearing Loss', sub: 'Fissula ante fenestram, Carhart’s notch (2000 Hz), Schwartze sign, paracusis Willisii, stapedotomy, tympanogram types (A, As, Ad, B, C).' },
+        { id: 285, title: 'Tuning Fork Tests & Audiometry', sub: 'Rinne, Weber, ABC tests; conductive vs. sensorineural vs. mixed hearing loss PTA graphs, noise-induced (4000 Hz dip), presbycusis.' },
+        { id: 286, title: 'Vertigo Differentials', sub: 'BPPV (Dix-Hallpike, Epley maneuver), Ménière’s (triad, endolymphatic hydrops), vestibular neuritis, acoustic neuroma (Hitselberger’s sign, CP angle).' },
+        { id: 287, title: 'Facial Nerve Anatomy & Bell’s Palsy', sub: 'Intratemporal branches (greater petrosal, stapedius, chorda tympani), Schirmer’s/hyperacusis/taste localization, House-Brackmann, Ramsay Hunt.' },
+        { id: 288, title: 'Epistaxis & Juvenile Angiofibroma', sub: 'Kiesselbach’s plexus/Little’s area, anterior vs. posterior packing (Woodruff’s plexus), JNA (adolescent male, Holman-Miller sign, avoid biopsy).' },
+        { id: 289, title: 'Allergic Rhinitis, Polyps & Sinusitis', sub: 'Allergic vs. vasomotor rhinitis, antrochoanal (unilateral, solitary) vs. ethmoidal polyps (bilateral, Samter’s triad), rhinoscleroma, mucormycosis.' },
+        { id: 290, title: 'Deep Neck Space Infections', sub: 'Peritonsillar abscess (quinsy, hot potato voice), Ludwig’s angina (submandibular), retropharyngeal vs. parapharyngeal abscess, airway priority.' },
+        { id: 291, title: 'Vocal Cord Palsies & Stridor', sub: 'Unilateral vs. bilateral RLN/SLN palsy (cadaveric vs. median position), laryngomalacia (omega epiglottis), juvenile respiratory papillomatosis, vocal nodules.' },
+        { id: 292, title: 'Laryngeal & Nasopharyngeal Carcinoma', sub: 'Glottic (early hoarseness, best prognosis) vs. supraglottic vs. subglottic; NPC (EBV, fossa of Rosenmüller, Trotter’s triad).' },
+        { id: 293, title: 'Tracheostomy & Emergency Airway', sub: 'Indications, high vs. mid vs. low tracheostomy, early/late complications (surgical emphysema, tracheoinnominate fistula), cricothyroidotomy.' },
+        { id: 294, title: 'ENT Instruments & Classic Signs', sub: 'Jobson Horne probe, tuning forks, Boyle-Davis mouth gag, Thudichum speculum, Siegel’s speculum, mastoid retractors.' }
+      ]},
+      { id: 'derma', name: 'Dermatology', short: 'Derm', topics: [
+        { id: 295, title: 'Papulosquamous Disorders', sub: 'Psoriasis (Auspitz, Munro microabscess, nail pitting), lichen planus (6 P’s, Wickham’s striae), pityriasis rosea (herald patch, Christmas tree).' },
+        { id: 296, title: 'Vesiculobullous Disorders', sub: 'Pemphigus vulgaris (Nikolsky+, flaccid, intraepidermal/desmoglein-3, fish-net IF), bullous pemphigoid (tense, subepidermal, linear IgG), dermatitis herpetiformis (IgA).' },
+        { id: 297, title: 'Cutaneous Infections & Infestations', sub: 'Scabies (permethrin 5%, burrows), pediculosis, tinea (capitis/corporis/pedis), impetigo (honey-colored), molluscum (umbilicated), warts, erysipelas.' },
+        { id: 298, title: 'Leprosy Spectrum & Lepra Reactions', sub: 'Ridley-Jopling (TT to LL), paucibacillary vs. multibacillary MDT; Type 1 reversal (steroids) vs. Type 2 ENL (thalidomide/steroids).' },
+        { id: 299, title: 'Sexually Transmitted Infections (Ulcers)', sub: 'Syphilis (painless hard chancre), chancroid (painful, ragged), HSV (grouped vesicles), LGV (groove sign), granuloma inguinale (Donovan bodies).' },
+        { id: 300, title: 'Drug Eruptions & Emergencies', sub: 'SJS (<10% BSA) vs. TEN (>30% BSA, SCORTEN), DRESS (eosinophilia, organ involvement), fixed drug eruption, erythema multiforme (target lesions).' },
+        { id: 301, title: 'Acne Vulgaris, Rosacea & Eczema', sub: 'Acne grades & isotretinoin teratogenicity; rosacea (flushing, no comedones); atopic dermatitis (Hanifin-Rajka), allergic vs. irritant contact dermatitis.' },
+        { id: 302, title: 'Pigmentary & Hair Disorders', sub: 'Vitiligo (melanocyte loss, Wood’s lamp), melasma, albinism, alopecia areata (exclamation mark hairs), androgenetic alopecia, telogen effluvium.' },
+        { id: 303, title: 'Skin Tumors', sub: 'BCC (rodent ulcer, pearly, palisading), SCC (Marjolin ulcer, keratin pearls), melanoma (ABCDE, Breslow thickness, superficial spreading/acral lentiginous).' },
+        { id: 304, title: 'Cutaneous Signs of Systemic Disease', sub: 'Acanthosis nigricans, necrobiosis lipoidica, Gottron papules/heliotrope rash, malar rash, erythema nodosum, pyoderma gangrenosum, porphyria skin changes.' }
+      ]},
+      { id: 'psych', name: 'Psychiatry', short: 'Psych', topics: [
+        { id: 305, title: 'Schizophrenia & Psychotic Disorders', sub: 'DSM-5 criteria (6 mos), schizophreniform/brief psychotic, positive vs. negative symptoms, Schneider’s first-rank symptoms, poor prognostic factors.' },
+        { id: 306, title: 'Mood Disorders & Lithium Toxicity', sub: 'MDD (SIGECAPS), bipolar I (mania) vs. II (hypomania), dysthymia, cyclothymia; lithium (narrow index, Ebstein anomaly, tremor, DI, toxicity levels).' },
+        { id: 307, title: 'Anxiety, OCD, PTSD & Somatic Disorders', sub: 'Panic disorder, GAD, specific phobia; OCD (obsessions/compulsions, SSRI + ERP); PTSD (intrusion/avoidance/hyperarousal); conversion/malingering/factitious.' },
+        { id: 308, title: 'Substance Use Disorders', sub: 'Alcohol withdrawal timeline (tremor → seizures → delirium tremens), Wernicke-Korsakoff, disulfiram/naltrexone/acamprosate; opioid/cannabis/cocaine toxidromes.' },
+        { id: 309, title: 'Delirium vs. Dementia vs. Depression', sub: 'Acute fluctuating attention (delirium) vs. progressive memory loss (Alzheimer’s, vascular, Lewy body visual hallucinations, frontotemporal Pick’s).' },
+        { id: 310, title: 'Personality Disorders (Clusters A, B, C)', sub: 'Cluster A (paranoid, schizoid, schizotypal), B (borderline, antisocial, histrionic, narcissistic), C (avoidant, dependent, OCPD).' },
+        { id: 311, title: 'Eating & Sleep Disorders', sub: 'Anorexia nervosa (low BMI, lanugo) vs. bulimia (normal BMI, Russell’s sign, hypokalemic alkalosis); narcolepsy (cataplexy), REM behavior disorder, parasomnias.' },
+        { id: 312, title: 'Antipsychotics & Extrapyramidal Side Effects', sub: 'Acute dystonia (benztropine), akathisia (propranolol), drug-induced parkinsonism, tardive dyskinesia, NMS (lead-pipe rigidity, dantrolene/bromocriptine).' },
+        { id: 313, title: 'Defense Mechanisms & Psychotherapy', sub: 'Mature (sublimation, humor, altruism, suppression) vs. immature (projection, splitting, regression, denial); CBT, DBT, systematic desensitization.' },
+        { id: 314, title: 'MSE, Suicide Risk & Mental Healthcare Act', sub: 'Hallucination vs. illusion vs. delusion, thought disorders, insight grades (1–6); SAD PERSONS/suicide risk factors; MHCA 2017 (advance directive, decriminalization).' }
+      ]},
+      { id: 'anaesthesia', name: 'Anaesthesia', short: 'Anaesth', topics: [
+        { id: 315, title: 'Pre-Anaesthetic Assessment & ASA Grading', sub: 'ASA classes I–VI, NPO fasting guidelines (clear fluids 2h, breast milk 4h, solids 6–8h), preoperative medication hold/continue rules.' },
+        { id: 316, title: 'Airway Assessment & Intubation', sub: 'Mallampati grades I–IV, thyromental distance, Macintosh vs. Miller laryngoscopes, endotracheal tube sizes/depth, LMA, rapid sequence induction (RSI).' },
+        { id: 317, title: 'General Anaesthesia Stages & Inhalational Agents', sub: 'Guedel’s stages (I–IV), MAC (potency), blood-gas partition coefficient (onset/recovery), desflurane/sevoflurane/isoflurane/N₂O (second gas effect).' },
+        { id: 318, title: 'Malignant Hyperthermia & LAST', sub: 'MH (RYR1, succinylcholine/halothane trigger, ↑EtCO₂ earliest sign, dantrolene); local anesthetic systemic toxicity (Intralipid 20% emulsion).' },
+        { id: 319, title: 'Regional Anaesthesia: Spinal vs. Epidural', sub: 'Anatomical layers crossed, needle level (L3–L4/L4–L5), PDPH (blood patch), total spinal, contraindications, sensory level landmarks (T4, T10).' },
+        { id: 320, title: 'Neuromuscular Blockade Monitoring & Reversal', sub: 'Train-of-Four (TOF), fade, phase I vs. II block, neostigmine + glycopyrrolate, sugammadex (rocuronium/vecuronium).' },
+        { id: 321, title: 'Monitoring & Capnography Waveforms', sub: 'Pulse oximetry pitfalls (metHb, COHb), normal EtCO₂ curve, shark-fin (bronchospasm), curare cleft, esophageal intubation, sudden drop (PE/disconnect).' },
+        { id: 322, title: 'CPR & ACLS Algorithms', sub: 'High-quality CPR (100–120/min, 5–6 cm), shockable (VF/pVT) vs. non-shockable (PEA/asystole), defibrillation energy, Hs & Ts reversible causes.' }
+      ]},
+      { id: 'radiology', name: 'Radiology', short: 'Radio', topics: [
+        { id: 323, title: 'Chest X-Ray Interpretation & Signs', sub: 'Silhouette sign, air bronchogram, meniscus sign, Hampton’s hump, Westermark sign, pneumoperitoneum (gas under diaphragm), cardiothoracic ratio.' },
+        { id: 324, title: 'Abdominal X-Ray & Renal Imaging', sub: 'Step-ladder air-fluid levels, coffee-bean sign, Rigler’s double-wall sign, radiopaque vs. radiolucent stones, NCCT KUB (gold standard), staghorn calculus.' },
+        { id: 325, title: 'CT Brain: Hemorrhage, Infarct & Masses', sub: 'Hounsfield units, EDH vs. SDH vs. SAH vs. intraparenchymal bleed, hyperdense MCA sign, early ischemic changes, midline shift, ring-enhancing lesions.' },
+        { id: 326, title: 'MRI Brain & Spinal Cord Basics', sub: 'T1 (fat bright) vs. T2 (water bright) vs. FLAIR (CSF suppressed), DWI/ADC (acute infarct), gadolinium enhancement, spinal cord compression patterns.' },
+        { id: 327, title: 'Ultrasound Abdomen & Doppler Basics', sub: 'Gallstones (posterior acoustic shadowing), acute cholecystitis, liver lesions (hemangioma), FAST exam, Doppler (testicular torsion, DVT, portal vein).' },
+        { id: 328, title: 'Obstetric Ultrasound & Fetal Anomalies', sub: 'Gestational sac/yolk sac/fetal pole milestones, CRL dating, NT thickness, lambda vs. T-sign, anencephaly, banana/lemon sign (Arnold-Chiari).' },
+        { id: 329, title: 'Mammography & Bone Imaging', sub: 'BI-RADS categories (0–6), microcalcifications, USG vs. mammogram age cutoffs; bone tumor periosteal reactions (sunburst, Codman, onion-skin).' },
+        { id: 330, title: 'Contrast Agents, Radiation Safety & Nuclear Medicine', sub: 'Iodinated contrast (CIN, metformin hold), gadolinium (NSF); ALARA, lead apron thickness, deterministic vs. stochastic; PET (FDG), bone/thyroid scans.' }
+      ]}
+    ];
+
+    const TOTAL_TOPICS = 330;
+    const STORAGE_KEY = 'inicet_330_local_state_v2';
+
+    const DEFAULT_STATE = {
+      revisions: {},          // topicId -> 0..4
+      theme: 'light',         // 'light' | 'dark'
+      filter: 'all',          // 'all' | '0' | '1' | '2' | '3' | '4'
+      search: '',             // string
+      subtopicsOpen: true,    // boolean
+      collapsedSubjects: []   // array of subject ids
+    };
+
+    let state = structuredClone(DEFAULT_STATE);
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = {
+          revisions: (parsed && typeof parsed.revisions === 'object' && parsed.revisions) ? parsed.revisions : {},
+          theme: parsed.theme === 'dark' ? 'dark' : 'light',
+          filter: ['all', '0', '1', '2', '3', '4'].includes(String(parsed.filter)) ? String(parsed.filter) : 'all',
+          search: typeof parsed.search === 'string' ? parsed.search : '',
+          subtopicsOpen: typeof parsed.subtopicsOpen === 'boolean' ? parsed.subtopicsOpen : true,
+          collapsedSubjects: Array.isArray(parsed.collapsedSubjects) ? parsed.collapsedSubjects : []
+        };
+      } catch (err) {
+        state = structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Storage quota reached. Export a JSON backup.');
+      }
+    }
+
+    function getRev(topicId) {
+      const v = Number(state.revisions[String(topicId)] || 0);
+      return Number.isFinite(v) ? Math.min(4, Math.max(0, Math.floor(v))) : 0;
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    const STAGE_STYLES = {
+      0: {
+        btn: 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-400 hover:border-blue-500',
+        card: 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800',
+        label: '○'
+      },
+      1: {
+        btn: 'border-blue-600 bg-blue-600 text-white shadow-sm',
+        card: 'bg-blue-50/45 dark:bg-blue-950/20 border-blue-200/80 dark:border-blue-900/60',
+        label: '✓ R1'
+      },
+      2: {
+        btn: 'border-amber-500 bg-amber-500 text-white shadow-sm',
+        card: 'bg-amber-50/45 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/60',
+        label: '✓ R2'
+      },
+      3: {
+        btn: 'border-purple-600 bg-purple-600 text-white shadow-sm',
+        card: 'bg-purple-50/45 dark:bg-purple-950/20 border-purple-200/80 dark:border-purple-900/60',
+        label: '✓ R3'
+      },
+      4: {
+        btn: 'border-emerald-600 bg-emerald-600 text-white shadow-sm',
+        card: 'bg-emerald-50/55 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-900/60',
+        label: '★ R4+'
+      }
+    };
+
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function updateDashboard() {
+      const counts = [0, 0, 0, 0, 0];
+      let masteryPoints = 0;
+
+      for (const subj of SUBJECTS) {
+        for (const t of subj.topics) {
+          const r = getRev(t.id);
+          counts[r] += 1;
+          masteryPoints += r;
+        }
+      }
+
+      const completed = counts[1] + counts[2] + counts[3] + counts[4];
+      const completionPct = ((completed / TOTAL_TOPICS) * 100).toFixed(1);
+      const maxPoints = TOTAL_TOPICS * 4;
+      const masteryPct = ((masteryPoints / maxPoints) * 100).toFixed(1);
+
+      document.getElementById('completion-label').textContent = `${completionPct}% (${completed} / ${TOTAL_TOPICS})`;
+      document.getElementById('completion-bar').style.width = `${completionPct}%`;
+      document.getElementById('mastery-label').textContent = `${masteryPoints} / ${maxPoints} (${masteryPct}%)`;
+      document.getElementById('mastery-bar').style.width = `${masteryPct}%`;
+
+      for (let i = 0; i <= 4; i += 1) {
+        document.getElementById(`cnt-${i}`).textContent = String(counts[i]);
+      }
+    }
+
+    function renderJumpBar() {
+      const bar = document.getElementById('subject-jump-bar');
+      bar.innerHTML = '';
+
+      SUBJECTS.forEach((subj, idx) => {
+        const done = subj.topics.filter(t => getRev(t.id) > 0).length;
+        const a = document.createElement('a');
+        a.href = `#subj-${subj.id}`;
+        a.className = 'shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:border-blue-500 transition flex items-center gap-1.5';
+        a.innerHTML = `<span>${idx + 1}. ${subj.short}</span><span class="text-slate-400 tabular-nums">${done}/${subj.topics.length}</span>`;
+        bar.appendChild(a);
+      });
+    }
+
+    function syncFilterPills() {
+      const activeClasses = ['bg-slate-900', 'text-white', 'border-slate-900', 'dark:bg-white', 'dark:text-slate-900', 'dark:border-white'];
+      const idleClasses = ['bg-slate-100', 'text-slate-700', 'border-slate-200', 'dark:bg-slate-800', 'dark:text-slate-300', 'dark:border-slate-700'];
+
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const isActive = btn.dataset.filter === state.filter;
+        btn.classList.remove(...activeClasses, ...idleClasses);
+        btn.classList.add(...(isActive ? activeClasses : idleClasses));
+      });
+    }
+
+    function syncBulkLabels() {
+      document.getElementById('btn-toggle-subtopics').textContent = state.subtopicsOpen ? 'Collapse Subtopics' : 'Expand Subtopics';
+      const allCollapsed = state.collapsedSubjects.length === SUBJECTS.length;
+      document.getElementById('btn-toggle-subjects').textContent = allCollapsed ? 'Expand Subjects' : 'Collapse Subjects';
+    }
+
+    function renderSubjects() {
+      const container = document.getElementById('subjects-container');
+      const emptyState = document.getElementById('empty-state');
+      container.innerHTML = '';
+
+      const q = state.search.trim().toLowerCase();
+      const collapsedSet = new Set(state.collapsedSubjects);
+      let visibleCount = 0;
+
+      SUBJECTS.forEach((subj, subjIdx) => {
+        const matches = subj.topics.filter(t => {
+          const rev = getRev(t.id);
+          const filterOk = state.filter === 'all' || String(rev) === state.filter;
+          const searchOk = !q ||
+            t.title.toLowerCase().includes(q) ||
+            t.sub.toLowerCase().includes(q) ||
+            subj.name.toLowerCase().includes(q) ||
+            String(t.id) === q;
+          return filterOk && searchOk;
+        });
+
+        if (matches.length === 0) return;
+        visibleCount += matches.length;
+
+        const doneCount = subj.topics.filter(t => getRev(t.id) > 0).length;
+        const pct = Math.round((doneCount / subj.topics.length) * 100);
+        const isCollapsed = collapsedSet.has(subj.id);
+
+        const section = document.createElement('section');
+        section.id = `subj-${subj.id}`;
+        section.className = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden scroll-mt-44';
+
+        // Subject Header Button
+        const headBtn = document.createElement('button');
+        headBtn.type = 'button';
+        headBtn.className = 'w-full px-4 py-3.5 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition text-left';
+        headBtn.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}">▼</span>
+              <h2 class="text-sm sm:text-base font-extrabold truncate">${subjIdx + 1}. ${subj.name}</h2>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2.5 pl-5">
+              <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">${doneCount}/${subj.topics.length} (${pct}%)</span>
+            </div>
+          </div>
+        `;
+        headBtn.addEventListener('click', () => {
+          if (collapsedSet.has(subj.id)) collapsedSet.delete(subj.id);
+          else collapsedSet.add(subj.id);
+          state.collapsedSubjects = Array.from(collapsedSet);
+          saveState();
+          syncBulkLabels();
+          renderSubjects();
+        });
+        section.appendChild(headBtn);
+
+        if (!isCollapsed) {
+          const stack = document.createElement('div');
+          stack.className = 'p-2.5 sm:p-3.5 space-y-2';
+
+          matches.forEach(t => {
+            const rev = getRev(t.id);
+            const style = STAGE_STYLES[rev];
+
+            const item = document.createElement('article');
+            item.className = `rounded-xl border p-3 transition ${style.card}`;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-3';
+
+            // Thumb-friendly multi-revision button
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.setAttribute('aria-label', `Cycle revision for #${t.id} ${t.title}`);
+            checkBtn.className = `shrink-0 min-w-[3.25rem] h-11 px-2 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center active:scale-95 transition ${style.btn}`;
+            checkBtn.textContent = style.label;
+            checkBtn.addEventListener('click', () => {
+              const next = (rev + 1) % 5;
+              if (next === 0) delete state.revisions[String(t.id)];
+              else state.revisions[String(t.id)] = next;
+              saveState();
+              updateDashboard();
+              renderJumpBar();
+              renderSubjects();
+            });
+
+            // Topic details + expandable subtopics
+            const body = document.createElement('div');
+            body.className = 'flex-1 min-w-0';
+
+            const titleBtn = document.createElement('button');
+            titleBtn.type = 'button';
+            titleBtn.className = 'w-full text-left flex items-start justify-between gap-2 group';
+            titleBtn.innerHTML = `
+              <span class="text-sm font-bold leading-snug ${rev === 4 ? 'text-emerald-800 dark:text-emerald-300' : ''}">
+                <span class="text-[11px] font-extrabold text-slate-400 dark:text-slate-500 mr-1.5 tabular-nums">#${t.id}</span>${t.title}
+              </span>
+              <span class="text-[11px] font-semibold text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 shrink-0 pt-0.5">
+                ${state.subtopicsOpen ? '▾' : '▸'}
+              </span>
+            `;
+
+            const subP = document.createElement('p');
+            subP.className = `mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 ${state.subtopicsOpen ? '' : 'hidden'}`;
+            subP.textContent = t.sub;
+
+            titleBtn.addEventListener('click', () => {
+              subP.classList.toggle('hidden');
+              const caret = titleBtn.lastElementChild;
+              caret.textContent = subP.classList.contains('hidden') ? '▸' : '▾';
+            });
+
+            body.appendChild(titleBtn);
+            body.appendChild(subP);
+
+            row.appendChild(checkBtn);
+            row.appendChild(body);
+            item.appendChild(row);
+            stack.appendChild(item);
+          });
+
+          section.appendChild(stack);
+        }
+
+        container.appendChild(section);
+      });
+
+      emptyState.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    // Wire Controls
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+
+    function syncSearchUI() {
+      searchInput.value = state.search;
+      clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+    }
+
+    searchInput.addEventListener('input', e => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+      saveState();
+      renderSubjects();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.search = '';
+      syncSearchUI();
+      saveState();
+      renderSubjects();
+    });
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        syncFilterPills();
+        saveState();
+        renderSubjects();
+      });
+    });
+
+    document.getElementById('btn-toggle-subtopics').addEventListener('click', () => {
+      state.subtopicsOpen = !state.subtopicsOpen;
+      syncBulkLabels();
+      saveState();
+      renderSubjects();
+    });
+
+    document.getElementById('btn-toggle-subjects').addEventListener('click', () => {
+      const allCollapsed = state.collapsedSubjects.length === SUBJECTS.length;
+      state.collapsedSubjects = allCollapsed ? [] : SUBJECTS.map(s => s.id);
+      syncBulkLabels();
+      saveState();
+      renderSubjects();
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    document.getElementById('btn-empty-reset').addEventListener('click', () => {
+      state.filter = 'all';
+      state.search = '';
+      syncFilterPills();
+      syncSearchUI();
+      saveState();
+      renderSubjects();
+    });
+
+    // JSON Export / Import
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const payload = {
+        app: 'inicet-330-offline-tracker',
+        exportedAt: new Date().toISOString(),
+        revisions: state.revisions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `inicet-330-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup exported');
+    });
+
+    document.getElementById('input-import').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const incoming = (parsed && typeof parsed.revisions === 'object' && parsed.revisions)
+            ? parsed.revisions
+            : parsed;
+          if (!incoming || typeof incoming !== 'object') throw new Error('Invalid format');
+
+          const cleaned = {};
+          for (const [k, v] of Object.entries(incoming)) {
+            const num = Number(v);
+            if (Number.isFinite(num) && num >= 1 && num <= 4) {
+              cleaned[String(k)] = Math.floor(num);
+            }
+          }
+          state.revisions = cleaned;
+          saveState();
+          updateDashboard();
+          renderJumpBar();
+          renderSubjects();
+          showToast('Backup imported');
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Reset Modal
+    const resetModal = document.getElementById('reset-modal');
+    document.getElementById('btn-reset').addEventListener('click', () => resetModal.classList.remove('hidden'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => resetModal.classList.add('hidden'));
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      state.revisions = {};
+      saveState();
+      updateDashboard();
+      renderJumpBar();
+      renderSubjects();
+      resetModal.classList.add('hidden');
+      showToast('All progress reset');
+    });
+
+    // Boot
+    loadState();
+    applyTheme();
+    syncSearchUI();
+    syncFilterPills();
+    syncBulkLabels();
+    updateDashboard();
+    renderJumpBar();
+    renderSubjects();
+  </script>
+</body>
+</html>
